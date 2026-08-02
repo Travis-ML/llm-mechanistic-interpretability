@@ -1,0 +1,80 @@
+# LLM Mechanistic Interpretability — course lab dependencies
+#
+# Target: NVIDIA DGX Spark (GB10, arm64) running an NGC PyTorch container
+#         with PyTorch ~2.8/2.9 and Python 3.12.
+#
+# Install inside the container with:
+#     pip install -r requirements.txt
+#
+# ---------------------------------------------------------------------------
+# IMPORTANT — torch is deliberately NOT listed here.
+#
+# The container already ships NVIDIA's own PyTorch build, compiled against the
+# CUDA toolkit and GPU architecture the Spark needs. Listing torch here risks
+# pip replacing that build with a generic PyPI wheel that does not match the
+# container's CUDA version, which breaks GPU support. TransformerLens requires
+# torch>=2.2, which the container's 2.8/2.9 already satisfies, so pip will
+# leave it untouched.
+#
+# If you ever install outside the container, install torch first, separately,
+# from the correct NVIDIA index — then run this file.
+#
+# Version ranges (rather than exact ==) are used for packages the container
+# already provides, so pip treats them as satisfied and does not churn the
+# preinstalled versions.
+# ---------------------------------------------------------------------------
+
+# --- Core interpretability library -----------------------------------------
+# Pinned exactly. This is the one package whose API the labs depend on
+# directly (HookedTransformer, run_with_cache, run_with_hooks, ActivationCache
+# methods such as accumulated_resid / decompose_resid / stack_head_results /
+# apply_ln_to_stack, and hook names like blocks.N.hook_resid_post, hook_z,
+# hook_q_input, hook_v_input).
+#
+# Why 2.15.4 and not 3.x:
+#   * TransformerLens 3.x requires transformers>=5.9 — a major, very recent
+#     release. Too far ahead for a course that has to work reliably.
+#   * TransformerLens 2.16 through 2.18 pin numpy<2, which would force a numpy
+#     downgrade inside the container and can destabilise other preinstalled
+#     packages. 2.15.4 has no numpy upper bound, so container numpy 2.x stays.
+transformer-lens==2.15.4
+
+# --- Hugging Face stack -----------------------------------------------------
+# TransformerLens 2.15.4 declares only transformers>=4.43 with no upper bound.
+# Left uncapped, pip would pull transformers 5.x, which has breaking API
+# changes that TransformerLens 2.x was never written against. Cap it at 4.x.
+transformers>=4.44,<5
+# Same reasoning: datasets 4.x/5.x drop behaviour the 4.x-era stack expects.
+datasets>=2.14,<4
+tokenizers>=0.19,<1
+huggingface-hub>=0.23,<1
+accelerate>=0.26,<2
+safetensors>=0.4,<1
+sentencepiece>=0.2,<1
+
+# --- Numerics and plotting --------------------------------------------------
+# Ranges, not pins: the container supplies numpy, and these bounds are already
+# satisfied by its numpy 2.x, so pip will not downgrade or rebuild it.
+numpy>=1.26,<3
+einops>=0.7,<0.9
+matplotlib>=3.7,<4
+# pandas is a transitive TransformerLens dependency. Capped below 3.0, which is
+# a breaking major release that the 2.x-era stack has not been validated on.
+pandas>=2.0,<3
+
+# --- Typing / runtime-check stack used by TransformerLens -------------------
+# jaxtyping 0.3.x changed its API; TransformerLens 2.x expects the 0.2 line.
+jaxtyping>=0.2.25,<0.3
+typeguard>=4.2,<5
+beartype>=0.14.1,<0.15
+fancy-einsum>=0.0.3,<0.1
+
+# --- Notebook environment ---------------------------------------------------
+# Needed to open and run the labs/*.ipynb files. ipywidgets is included so the
+# tqdm progress bars in the SAE training lab render instead of emitting the
+# "IProgress not found" warning.
+jupyterlab>=4.0,<5
+notebook>=7.0,<8
+ipykernel>=6.29,<7
+ipywidgets>=8.0,<9
+tqdm>=4.64,<5

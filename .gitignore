@@ -1,0 +1,16 @@
+# Python files and folders
+.venv/
+.env
+
+# macOS
+.DS_Store
+
+# Google Drive
+.tmp.driveupload/
+
+# Content Build-related artifacts
+build/
+chapters/
+
+# HTML-textbook (Site only)
+textbook.html
